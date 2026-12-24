@@ -3288,6 +3288,7 @@ body.v28-mobile #progress-bar{background:linear-gradient(90deg,#7ccf2a,#22a33a)!
 
     // Had bacaan rendah. MESTI disahkan oleh doktor FGV. Jika diubah, ubah juga HAD_RENDAH dalam Code.gs dan fail HTML satu lagi.
     const HAD_RENDAH = { glukosa: 4.0, sistolik: 80, diastolik: 40 };
+    const HAD_PANTAU = { sistolik: 90, diastolik: 60 };
     let statBmi="", statBp="", statGlu="";
     function evalBmi() {
       let h=parseFloat(document.getElementById('m_height').value), w=parseFloat(document.getElementById('m_weight').value);
@@ -3311,7 +3312,7 @@ body.v28-mobile #progress-bar{background:linear-gradient(90deg,#7ccf2a,#22a33a)!
         const lvlD = d<80?0  : d<85?1  : d<90?2  : d<100?3 : d<110?4 : 5;
         const L = Math.max(lvlS, lvlD);
         const l = ["Optimum","Normal","Normal Tinggi","Hipertensi Tahap 1","Hipertensi Tahap 2","Hipertensi Tahap 3 (Sangat Tinggi)"];
-        statBp = (s>=180 || d>=120) ? 'Bacaan Sangat Tinggi - Penilaian Segera' : (L<2 && (s<HAD_RENDAH.sistolik || d<HAD_RENDAH.diastolik)) ? 'Bacaan Rendah - Ulang Bacaan' : l[L];
+        statBp = (s>=180 || d>=120) ? 'Bacaan Sangat Tinggi - Penilaian Segera' : (L<2 && (s<HAD_RENDAH.sistolik || d<HAD_RENDAH.diastolik)) ? 'Bacaan Rendah - Ulang Bacaan' : (L<2 && (s<HAD_PANTAU.sistolik || d<HAD_PANTAU.diastolik)) ? 'Agak Rendah - Pantau' : l[L];
         document.getElementById('ui_bp').innerText = `${s}/${d} (${statBp})`;
         updateClinicalAlerts();
       } else { statBp=""; document.getElementById('ui_bp').innerText = "-"; updateClinicalAlerts(); }
@@ -3331,7 +3332,7 @@ body.v28-mobile #progress-bar{background:linear-gradient(90deg,#7ccf2a,#22a33a)!
       const parts=[];
       const s=Number(document.getElementById('m_sys')?.value||0),d=Number(document.getElementById('m_dia')?.value||0);
       if((s>=180||d>=120) && s>0 && d>0)parts.push('Tekanan darah sangat tinggi: pastikan bacaan diulang dengan kaedah betul dan dapatkan penilaian perubatan segera mengikut SOP. Jika ada gejala amaran, gunakan laluan kecemasan.');
-      else if(statBp.includes('Rendah'))parts.push('Tekanan darah rendah: ulang bacaan dengan teknik yang betul dan dapatkan penilaian klinikal mengikut SOP. Jika pekerja pening, lemah atau pengsan, gunakan laluan kecemasan.');
+      else if(statBp.includes('Bacaan Rendah'))parts.push('Tekanan darah rendah: ulang bacaan dengan teknik yang betul dan dapatkan penilaian klinikal mengikut SOP. Jika pekerja pening, lemah atau pengsan, gunakan laluan kecemasan.');
       if(statGlu.includes('Rendah'))parts.push('Glukosa rendah: ulang bacaan segera dan dapatkan penilaian perubatan mengikut SOP. Jika pekerja keliru, menggigil atau pengsan, gunakan laluan kecemasan.');
       if(document.querySelector('input[name="tb_blood"]:checked')?.value==='Ya')parts.push('Batuk berdarah dilaporkan: dapatkan penilaian perubatan segera dan ikut langkah kawalan jangkitan mengikut SOP.');
       const el=document.getElementById('clinical-alert');
@@ -3450,7 +3451,8 @@ body.v28-mobile #progress-bar{background:linear-gradient(90deg,#7ccf2a,#22a33a)!
       if(statBmi.includes("Obesiti") || statBmi.includes("Lebih")) recs.push("Nasihat pengawalan berat badan.");
       if(statBp.includes('Penilaian Segera')) recs.push('Bacaan BP sangat tinggi: ulang bacaan serta dapatkan penilaian perubatan segera berdasarkan SOP.');
       else if(statBp.includes('Hipertensi') || statBp.includes('Tinggi')) recs.push('Susulan bacaan tekanan darah dan penilaian klinikal mengikut SOP.');
-      else if(statBp.includes('Rendah')) recs.push('Bacaan BP rendah: ulang bacaan dengan teknik yang betul dan dapatkan penilaian klinikal mengikut SOP.');
+      else if(statBp.includes('Bacaan Rendah')) recs.push('Bacaan BP rendah: ulang bacaan dengan teknik yang betul dan dapatkan penilaian klinikal mengikut SOP.');
+      else if(statBp.includes('Agak Rendah')) recs.push('Bacaan BP agak rendah: pantau mengikut SOP.');
       if(statGlu.includes('Rendah')) recs.push('Bacaan glukosa rendah: ulang bacaan dan dapatkan penilaian perubatan segera mengikut SOP.');
       else if(statGlu.includes('Tinggi') || statGlu.includes('Penilaian Lanjut')) recs.push('Bacaan glukosa saringan memerlukan penilaian klinikal dan ujian pengesahan yang bersesuaian; bacaan glukometer bukan diagnosis.');
       else if(statGlu.includes('Rawak')) recs.push('Glukosa rawak bukan ujian toleransi glukosa 2 jam; tafsiran mengikut konteks klinikal.');
@@ -3460,7 +3462,7 @@ body.v28-mobile #progress-bar{background:linear-gradient(90deg,#7ccf2a,#22a33a)!
       // Keratan rujukan hanya disertakan apabila parameter saringan mencadangkan penilaian profesional.
       // Tiada gejala/kontak PTB sahaja tidak menyebabkan rujukan klinik secara automatik.
       pData.perluRujukanKlinikal = ptb.level==='rujuk' || ptb.level==='segera' ||
-        /Hipertensi|Tinggi|Rendah/i.test(statBp) || /Tinggi|Rendah|Penilaian Lanjut/i.test(statGlu);
+        /Hipertensi|Tinggi|Bacaan Rendah/i.test(statBp) || /Tinggi|Rendah|Penilaian Lanjut/i.test(statGlu);
       pData.rec = recs.join(" ");
       pData.requestId = createScreeningRequestId();
       pData.recordId = null;
